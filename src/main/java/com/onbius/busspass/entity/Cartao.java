@@ -1,6 +1,7 @@
 package com.onbius.busspass.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 @Table(name = "cartao")
@@ -26,6 +27,13 @@ public class Cartao {
 
     @Column(name = "bloqueado")
     private Boolean bloqueado = false;
+
+    @Column(name = "recargas", nullable = false, columnDefinition = "int default 0")
+    private Integer recargas = 0;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public Integer getRecargas() { return recargas == null ? 0 : recargas; }
+    public void contabilizarRecarga() { this.recargas = getRecargas() + 1; }
 
     public Cartao() {}
 

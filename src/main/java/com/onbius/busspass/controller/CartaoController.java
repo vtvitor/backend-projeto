@@ -46,10 +46,8 @@ public class CartaoController {
     @PostMapping("/{id}/recarga")
     public Map<String, Object> recarregar(@PathVariable Long id,
                                           @RequestBody Map<String, Integer> dados) {
-        Integer novoSaldo = service.recarregar(id, dados.get("valorCentavos"));
-        Map<String, Object> resp = new HashMap<>();
-        resp.put("novoSaldoCentavos", novoSaldo);
-        return resp;
+        CartaoService.ResultadoRecarga resultado = service.recarregar(id, dados.get("valorCentavos"));
+        return Map.of("novoSaldoCentavos", resultado.novoSaldoCentavos(), "recargas", resultado.recargas());
     }
 
     public record BloqueioRequest(Long usuarioId, String senha) {}
