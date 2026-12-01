@@ -42,8 +42,10 @@ public class CartaoService {
         return repo.save(cartao);
     }
 
+    public record ResultadoRecarga(Integer novoSaldoCentavos, Integer recargas) {}
+
     @Transactional
-    public Integer recarregar(Long id, Integer valorCentavos) {
+    public ResultadoRecarga recarregar(Long id, Integer valorCentavos) {
         if (valorCentavos == null || valorCentavos <= 0) {
             throw new RuntimeException("Valor da recarga deve ser positivo.");
         }
@@ -60,8 +62,9 @@ public class CartaoService {
 
         int novoSaldo = c.getSaldoCentavos() + valorCentavos;
         c.setSaldoCentavos(novoSaldo);
+        c.contabilizarRecarga();
         repo.save(c);
-        return novoSaldo;
+        return new ResultadoRecarga(novoSaldo, c.getRecargas());
     }
 
     @Transactional
