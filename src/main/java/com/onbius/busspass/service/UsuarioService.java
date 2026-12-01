@@ -5,6 +5,8 @@ import com.onbius.busspass.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UsuarioService {
@@ -25,22 +27,23 @@ public class UsuarioService {
 
     public Usuario cadastrar(Usuario u) {
         if (u.getNome() == null || u.getNome().length() < 3) {
-            throw new RuntimeException("Nome deve ter no mínimo 3 letras.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nome deve ter no mínimo 3 letras.");
         }
         if (u.getEmail() == null || !u.getEmail().contains("@")) {
-            throw new RuntimeException("E-mail inválido.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "E-mail inválido.");
         }
         if (u.getCpf() == null || u.getCpf().length() != 11) {
-            throw new RuntimeException("CPF deve ter 11 dígitos.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CPF deve ter 11 dígitos.");
         }
         if (u.getSenha() == null || u.getSenha().length() < 6) {
-            throw new RuntimeException("Senha deve ter no mínimo 6 caracteres.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Senha deve ter no mínimo 6 caracteres.");
         }
 
         if (repo.findByEmail(u.getEmail()).isPresent()) {
-            throw new RuntimeException("E-mail já cadastrado.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado.");
         }
 
+        u.setId(null);
         return repo.save(u);
     }
 
