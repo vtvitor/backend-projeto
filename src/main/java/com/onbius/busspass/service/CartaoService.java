@@ -28,16 +28,19 @@ public class CartaoService {
 
     public Cartao criar(Cartao cartao) {
         if (cartao.getNumero() == null || cartao.getNumero().length() < 6) {
-            throw new RuntimeException("Número do cartão muito curto.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Número do cartão muito curto.");
         }
         if (cartao.getUsuarioId() == null) {
-            throw new RuntimeException("Cartão precisa estar ligado a um usuário.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cartão precisa estar ligado a um usuário.");
         }
         if (usuarioService.buscarPorId(cartao.getUsuarioId()) == null) {
-            throw new RuntimeException("Usuário não encontrado.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado.");
         }
-        if (cartao.getSaldoCentavos() == null || cartao.getSaldoCentavos() < 0) {
-            cartao.setSaldoCentavos(0);
+        cartao.setId(null);
+        cartao.setSaldoCentavos(0);
+        cartao.setBloqueado(false);
+        if (repo.findByNumero(cartao.getNumero()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cartão já cadastrado.");
         }
         return repo.save(cartao);
     }
@@ -45,14 +48,14 @@ public class CartaoService {
     @Transactional
     public Integer recarregar(Long id, Integer valorCentavos) {
         if (valorCentavos == null || valorCentavos <= 0) {
-            throw new RuntimeException("Valor da recarga deve ser positivo.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valor da recarga deve ser positivo.");
         }
         if (valorCentavos > 100000) {
-            throw new RuntimeException("Recarga máxima por vez: R$ 1.000,00.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Recarga máxima por vez: R$ 1.000,00.");
         }
 
         Cartao c = repo.findByIdForUpdate(id).orElseThrow(() ->
-            new RuntimeException("Cartão não encontrado."));
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "Cartão não encontrado."));
 
         if (c.isBloqueado()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cartão bloqueado.");
@@ -67,18 +70,18 @@ public class CartaoService {
     @Transactional
     public Integer debitar(String numero, Integer valorCentavos) {
         if (valorCentavos == null || valorCentavos <= 0) {
-            throw new RuntimeException("Valor do débito deve ser positivo.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valor do débito deve ser positivo.");
         }
 
         Cartao c = repo.findByNumeroForUpdate(numero).orElseThrow(() ->
-            new RuntimeException("Cartão RFID não cadastrado."));
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "Cartão RFID não cadastrado."));
 
         if (c.isBloqueado()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cartão bloqueado.");
         }
 
         if (c.getSaldoCentavos() < valorCentavos) {
-            throw new RuntimeException("Saldo insuficiente.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Saldo insuficiente.");
         }
 
         int novoSaldo = c.getSaldoCentavos() - valorCentavos;
