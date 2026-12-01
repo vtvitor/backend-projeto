@@ -4,6 +4,8 @@ import com.onbius.busspass.entity.Usuario;
 import com.onbius.busspass.service.UsuarioService;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -34,7 +36,7 @@ public class AuthController {
     public Map<String, Object> login(@RequestBody Map<String, String> dados) {
         Usuario u = service.login(dados.get("email"), dados.get("senha"));
         if (u == null) {
-            throw new RuntimeException("E-mail ou senha inválidos.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos.");
         }
 
         Map<String, Object> resp = new HashMap<>();
